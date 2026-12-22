@@ -1,0 +1,54 @@
+name: eval
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model to evaluate
+        default: claude-opus-5-5
+      threshold:
+        description: Pass-rate gate
+        default: "0.8"
+
+jobs:
+  # Runs on every push. No API key, no cost. Proves the harness itself still works.
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+          cache: maven
+      - name: Run the harness offline
+        run: mvn -q compile exec:java -Dexec.args="--stub --threshold 0.0"
+
+  # Runs on demand against the real model. Fails the build when quality drops.
+  model:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+          cache: maven
+      - name: Evaluate
+        run: |
+          mvn -q compile exec:java -Dexec.args="\
+            --model ${{ inputs.model }} \
+            --threshold ${{ inputs.threshold }} \
+            --out runs"
+      - name: Keep the run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-run
+          path: runs/

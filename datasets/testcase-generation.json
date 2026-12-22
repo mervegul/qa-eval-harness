@@ -1,0 +1,356 @@
+[
+  {
+    "id": "auth-001",
+    "category": "authentication",
+    "requirement": "A user signs in with an email address and a password. After five consecutive failed attempts the account is locked for 15 minutes. A successful sign-in resets the counter.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "Sign-in succeeds with a valid email and password",
+      "The account locks on the fifth consecutive failed attempt, not the fourth",
+      "A sign-in attempt during the lock window is refused even with the correct password",
+      "The failure counter resets to zero after a successful sign-in",
+      "The lock expires on its own after 15 minutes and sign-in works again"
+    ]
+  },
+  {
+    "id": "auth-002",
+    "category": "authentication",
+    "requirement": "Password reset sends a one-time link to the registered email. The link expires after 30 minutes and can only be used once.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "security"],
+    "mustCover": [
+      "A fresh link lets the user set a new password",
+      "A link used a second time is rejected",
+      "A link older than 30 minutes is rejected",
+      "Requesting a reset for an address that is not registered does not reveal whether the account exists",
+      "The old password no longer works after the reset completes"
+    ]
+  },
+  {
+    "id": "auth-003",
+    "category": "session",
+    "requirement": "A signed-in session expires after 30 minutes of inactivity. Any activity extends it. Signing out ends it immediately on every device.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "The session stays alive while the user keeps working",
+      "The session expires after 30 minutes with no activity",
+      "A request made with an expired session token is refused",
+      "Signing out on one device invalidates the session on the others"
+    ]
+  },
+  {
+    "id": "pay-001",
+    "category": "payments",
+    "requirement": "A customer pays with a saved card. The order is only created once the payment provider confirms the charge. A declined card leaves no order behind.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "integration"],
+    "mustCover": [
+      "A successful charge creates exactly one order",
+      "A declined card creates no order",
+      "The customer is never charged twice for one checkout",
+      "A timeout from the payment provider does not leave a half-created order",
+      "The amount charged matches the order total including tax"
+    ]
+  },
+  {
+    "id": "pay-002",
+    "category": "payments",
+    "requirement": "A refund can be issued against a completed order, in full or in part. Total refunds can never exceed the amount originally charged.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "A full refund returns the exact amount charged",
+      "Several partial refunds are allowed while the total stays within the charge",
+      "A refund that would take the total above the original charge is rejected",
+      "A refund against an order that was never charged is rejected",
+      "The order balance is correct after each refund"
+    ]
+  },
+  {
+    "id": "pay-003",
+    "category": "payments",
+    "requirement": "A discount code reduces the order total by a percentage. Codes have a start date, an end date and a maximum number of uses.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "A valid code reduces the total by the right percentage",
+      "A code is accepted on its first day and on its last day",
+      "A code is rejected before its start date and after its end date",
+      "The code stops working once the maximum number of uses is reached",
+      "The discounted total never goes below zero"
+    ]
+  },
+  {
+    "id": "api-001",
+    "category": "api",
+    "requirement": "GET /api/v1/customers/{id} returns a customer. It returns 404 when the id does not exist and 401 when the caller sends no token.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "security"],
+    "mustCover": [
+      "A valid id returns 200 with the customer body",
+      "An unknown id returns 404",
+      "A request with no token returns 401",
+      "A request with an expired or malformed token returns 401",
+      "A caller cannot read a customer belonging to another account"
+    ]
+  },
+  {
+    "id": "api-002",
+    "category": "api",
+    "requirement": "POST /api/v1/orders accepts a JSON body with customerId, items and shippingAddress. It returns 201 with the created order, or 400 listing every invalid field.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "A valid body returns 201 and the created order has an id",
+      "A missing required field returns 400 and names that field",
+      "Several invalid fields are all reported in one response, not just the first",
+      "An empty items array is rejected",
+      "A malformed JSON body returns 400 rather than 500"
+    ]
+  },
+  {
+    "id": "api-003",
+    "category": "api",
+    "requirement": "The list endpoint is paginated with page and pageSize. pageSize defaults to 20 and cannot exceed 100.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "boundary", "negative"],
+    "mustCover": [
+      "Omitting pageSize returns 20 records",
+      "pageSize of 100 is accepted and pageSize of 101 is rejected",
+      "Requesting a page past the end returns an empty list, not an error",
+      "No record appears on two consecutive pages and none is skipped between them",
+      "A negative or non-numeric page value is rejected"
+    ]
+  },
+  {
+    "id": "api-004",
+    "category": "api",
+    "requirement": "The API rate limits each client to 100 requests per minute. Over the limit it returns 429 with a Retry-After header.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "boundary", "negative"],
+    "mustCover": [
+      "The hundredth request in a minute still succeeds",
+      "The hundred and first request returns 429",
+      "The 429 response carries a Retry-After header",
+      "The client can call again once the window rolls over"
+    ]
+  },
+  {
+    "id": "data-001",
+    "category": "data-validation",
+    "requirement": "A registration form takes a full name, an email address and a date of birth. The user must be at least 18.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "A valid form submits successfully",
+      "A user who turns 18 today is accepted",
+      "A user one day short of 18 is rejected",
+      "An email address without an @ or a domain is rejected",
+      "A date of birth in the future is rejected"
+    ]
+  },
+  {
+    "id": "data-002",
+    "category": "data-validation",
+    "requirement": "A product price field accepts a positive decimal with at most two decimal places, up to 9,999.99.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "A normal price such as 19.99 is accepted",
+      "9999.99 is accepted and 10000.00 is rejected",
+      "Zero and negative values are rejected",
+      "A value with three decimal places is rejected or rounded consistently",
+      "Letters and empty input are rejected"
+    ]
+  },
+  {
+    "id": "data-003",
+    "category": "data-validation",
+    "requirement": "A CSV import loads customer records. Rows that fail validation are skipped and reported; valid rows in the same file are still imported.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "integration"],
+    "mustCover": [
+      "A clean file imports every row",
+      "A file with some bad rows imports the good ones and skips the bad ones",
+      "The report names each skipped row and why it was skipped",
+      "A file with no data rows is handled without an error",
+      "A duplicate record in the file does not create two customers"
+    ]
+  },
+  {
+    "id": "perm-001",
+    "category": "permissions",
+    "requirement": "There are three roles: admin, editor and viewer. Only admins can delete records. Editors can create and update. Viewers can only read.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "security"],
+    "mustCover": [
+      "An admin can delete a record",
+      "An editor cannot delete a record",
+      "A viewer cannot create or update a record",
+      "The delete control is not shown to editors or viewers",
+      "A viewer calling the delete endpoint directly is refused, not just hidden from the button"
+    ]
+  },
+  {
+    "id": "perm-002",
+    "category": "permissions",
+    "requirement": "A user's role can be changed by an admin. The new permissions take effect on the user's next request without them signing out.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "negative", "security"],
+    "mustCover": [
+      "Promoting a viewer to editor lets them edit on their next request",
+      "Demoting an editor to viewer blocks editing immediately",
+      "A non-admin cannot change anyone's role",
+      "An admin cannot remove their own admin role if they are the last admin"
+    ]
+  },
+  {
+    "id": "search-001",
+    "category": "search",
+    "requirement": "Search matches on customer name and email, is case insensitive, and returns results ordered by relevance.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "A full name returns the matching customer",
+      "A partial name returns the matching customers",
+      "Case does not change the results",
+      "A search with no matches returns an empty result, not an error",
+      "Special characters in the query do not break the search or alter the underlying query"
+    ]
+  },
+  {
+    "id": "search-002",
+    "category": "search",
+    "requirement": "Search results can be filtered by status and by date range. Filters combine with each other and with the text query.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "A status filter on its own narrows the results correctly",
+      "A status filter and a date range apply together",
+      "A date range where the start is after the end is rejected",
+      "Records on the first and last day of the range are included"
+    ]
+  },
+  {
+    "id": "file-001",
+    "category": "file-upload",
+    "requirement": "Users upload a profile photo. Only JPEG and PNG are accepted, up to 5 MB.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "boundary", "security"],
+    "mustCover": [
+      "A valid JPEG under the limit uploads and shows on the profile",
+      "A 5 MB file is accepted and a file over 5 MB is rejected",
+      "A file type outside JPEG and PNG is rejected",
+      "A file renamed to .jpg but holding another format is rejected on its actual content",
+      "A failed upload leaves the previous photo in place"
+    ]
+  },
+  {
+    "id": "file-002",
+    "category": "file-upload",
+    "requirement": "A report can be exported to Excel. The export reflects the filters in effect on screen at the time.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "negative", "integration"],
+    "mustCover": [
+      "The exported file opens and holds the same rows shown on screen",
+      "Changing a filter changes what the export contains",
+      "Exporting an empty result set produces a file with headers and no rows",
+      "Numbers and dates keep their type in the export rather than becoming text"
+    ]
+  },
+  {
+    "id": "notif-001",
+    "category": "notifications",
+    "requirement": "When an order ships, the customer gets an email with the tracking number. Customers who turned off shipping emails get nothing.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "negative", "integration"],
+    "mustCover": [
+      "Shipping an order sends one email with the correct tracking number",
+      "A customer who opted out receives no email",
+      "Shipping is not blocked when the email provider is unavailable",
+      "A single shipment does not produce duplicate emails"
+    ]
+  },
+  {
+    "id": "notif-002",
+    "category": "notifications",
+    "requirement": "An in-app notification bell shows a count of unread items. Opening the panel marks them read.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "A new notification raises the unread count by one",
+      "Opening the panel clears the count",
+      "The count is correct after the page is reloaded",
+      "No badge is shown when there is nothing unread"
+    ]
+  },
+  {
+    "id": "report-001",
+    "category": "reporting",
+    "requirement": "A dashboard shows total revenue for the selected month, broken down by product category.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "boundary", "integration"],
+    "mustCover": [
+      "The total equals the sum of the category figures",
+      "Refunded orders are excluded from revenue",
+      "A month with no orders shows zero rather than an error",
+      "Orders on the first and last day of the month are counted in that month"
+    ]
+  },
+  {
+    "id": "report-002",
+    "category": "reporting",
+    "requirement": "Figures on the dashboard are cached for five minutes. A manual refresh recalculates them immediately.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "negative", "boundary"],
+    "mustCover": [
+      "A second load within five minutes serves the cached figures",
+      "The figures are recalculated once the cache expires",
+      "A manual refresh bypasses the cache",
+      "New data created during the cache window appears after a refresh"
+    ]
+  },
+  {
+    "id": "cart-001",
+    "category": "cart",
+    "requirement": "Items in a cart hold their price for 24 hours. The cart survives signing out and back in. Out of stock items are flagged at checkout.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "boundary", "integration"],
+    "mustCover": [
+      "The cart still holds its items after signing out and back in",
+      "A price held for less than 24 hours is honored at checkout",
+      "A price held longer than 24 hours is refreshed to the current price",
+      "An item that went out of stock is flagged before payment is taken",
+      "Removing the last item leaves an empty cart rather than an error"
+    ]
+  },
+  {
+    "id": "audit-001",
+    "category": "audit",
+    "requirement": "Every change to a customer record is written to an audit log with the user, the timestamp, and the before and after values. Audit entries cannot be edited or deleted.",
+    "minScenarios": 4,
+    "requiredTypes": ["positive", "negative", "security"],
+    "mustCover": [
+      "Updating a field writes one audit entry with the old and new value",
+      "The entry records which user made the change and when",
+      "No user, including an admin, can edit or delete an audit entry",
+      "A failed update writes no audit entry"
+    ]
+  },
+  {
+    "id": "integ-001",
+    "category": "integration",
+    "requirement": "Customer records sync nightly from an external CRM. Records changed locally since the last sync are not overwritten.",
+    "minScenarios": 5,
+    "requiredTypes": ["positive", "negative", "integration"],
+    "mustCover": [
+      "A record changed in the CRM is updated locally",
+      "A record changed locally since the last sync is not overwritten",
+      "A record deleted in the CRM is handled according to the rule, not silently dropped",
+      "The sync picks up where it left off if it fails partway through",
+      "A sync that runs twice produces the same result as running it once"
+    ]
+  }
+]
